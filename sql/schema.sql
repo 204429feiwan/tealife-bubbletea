@@ -1,0 +1,215 @@
+-- ============================================================
+-- 多品牌茶饮在线点单与推荐系统 - 数据库初始化脚本
+-- 数据库：course_design_001
+-- 字符集：utf8mb4
+-- ============================================================
+
+CREATE DATABASE IF NOT EXISTS course_design_001
+    DEFAULT CHARACTER SET utf8mb4
+    DEFAULT COLLATE utf8mb4_unicode_ci;
+
+USE course_design_001;
+
+-- ============================================================
+-- 1. 用户表
+-- ============================================================
+DROP TABLE IF EXISTS tb_order_item;
+DROP TABLE IF EXISTS tb_order;
+DROP TABLE IF EXISTS tb_cart;
+DROP TABLE IF EXISTS tb_user_preference;
+DROP TABLE IF EXISTS tb_drink_tag;
+DROP TABLE IF EXISTS tb_drink;
+DROP TABLE IF EXISTS tb_category;
+DROP TABLE IF EXISTS tb_brand;
+DROP TABLE IF EXISTS tb_user;
+
+CREATE TABLE tb_user (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '用户ID',
+    username    VARCHAR(50)   NOT NULL UNIQUE             COMMENT '用户名',
+    password    VARCHAR(100)  NOT NULL                    COMMENT '密码（加密存储）',
+    phone       VARCHAR(20)                               COMMENT '手机号',
+    avatar      VARCHAR(255)  DEFAULT 'default.jpg'       COMMENT '头像',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP   COMMENT '注册时间'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
+
+-- ============================================================
+-- 2. 品牌表
+-- ============================================================
+CREATE TABLE tb_brand (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '品牌ID',
+    name        VARCHAR(50)   NOT NULL UNIQUE             COMMENT '品牌名称',
+    logo        VARCHAR(255)                              COMMENT '品牌Logo',
+    description TEXT                                     COMMENT '品牌简介'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='茶饮品牌表';
+
+-- ============================================================
+-- 3. 茶饮分类表
+-- ============================================================
+CREATE TABLE tb_category (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '分类ID',
+    name        VARCHAR(50)   NOT NULL UNIQUE             COMMENT '分类名称'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='茶饮分类表';
+
+-- ============================================================
+-- 4. 茶饮商品表
+-- ============================================================
+CREATE TABLE tb_drink (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '饮品ID',
+    brand_id    INT           NOT NULL                    COMMENT '品牌ID',
+    category_id INT           NOT NULL                    COMMENT '分类ID',
+    name        VARCHAR(100)  NOT NULL                    COMMENT '饮品名称',
+    price       DECIMAL(10,2) NOT NULL                    COMMENT '价格',
+    image       VARCHAR(255)                              COMMENT '图片',
+    description TEXT                                     COMMENT '描述',
+    sales       INT           DEFAULT 0                   COMMENT '销量',
+    status      TINYINT       DEFAULT 1                   COMMENT '状态（1=上架 0=下架）',
+    FOREIGN KEY (brand_id)    REFERENCES tb_brand(id)     ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES tb_category(id)  ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='茶饮商品表';
+
+-- ============================================================
+-- 5. 饮品标签表
+-- ============================================================
+CREATE TABLE tb_drink_tag (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '标签ID',
+    drink_id    INT           NOT NULL                    COMMENT '饮品ID',
+    tag         VARCHAR(50)   NOT NULL                    COMMENT '标签名',
+    FOREIGN KEY (drink_id)    REFERENCES tb_drink(id)     ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='饮品标签表';
+
+-- ============================================================
+-- 6. 用户偏好表
+-- ============================================================
+CREATE TABLE tb_user_preference (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '偏好ID',
+    user_id     INT           NOT NULL                    COMMENT '用户ID',
+    taste       VARCHAR(50)                               COMMENT '口味偏好',
+    sweetness   VARCHAR(20)                               COMMENT '甜度（全糖/少糖/半糖/微糖/无糖）',
+    temperature VARCHAR(20)                               COMMENT '温度（热/温/常温/冰/去冰）',
+    category_id INT                                      COMMENT '偏好分类ID',
+    FOREIGN KEY (user_id)     REFERENCES tb_user(id)      ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES tb_category(id)  ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户偏好表';
+
+-- ============================================================
+-- 7. 购物车表
+-- ============================================================
+CREATE TABLE tb_cart (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '购物车ID',
+    user_id     INT           NOT NULL                    COMMENT '用户ID',
+    drink_id    INT           NOT NULL                    COMMENT '饮品ID',
+    number      INT           DEFAULT 1                   COMMENT '数量',
+    sweetness   VARCHAR(20)   DEFAULT '全糖'              COMMENT '甜度',
+    temperature VARCHAR(20)   DEFAULT '常温'              COMMENT '温度',
+    remark      VARCHAR(255)                              COMMENT '备注/加料',
+    FOREIGN KEY (user_id)     REFERENCES tb_user(id)      ON DELETE CASCADE,
+    FOREIGN KEY (drink_id)    REFERENCES tb_drink(id)     ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='购物车表';
+
+-- ============================================================
+-- 8. 订单表
+-- ============================================================
+CREATE TABLE tb_order (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '订单ID',
+    user_id     INT           NOT NULL                    COMMENT '用户ID',
+    total_price DECIMAL(10,2) NOT NULL                    COMMENT '总金额',
+    status      VARCHAR(20)   NOT NULL DEFAULT '待制作'   COMMENT '状态（待制作/制作中/已完成/已取消）',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP   COMMENT '下单时间',
+    FOREIGN KEY (user_id)     REFERENCES tb_user(id)      ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单表';
+
+-- ============================================================
+-- 9. 订单详情表
+-- ============================================================
+CREATE TABLE tb_order_item (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '明细ID',
+    order_id    INT           NOT NULL                    COMMENT '订单ID',
+    drink_id    INT           NOT NULL                    COMMENT '饮品ID',
+    number      INT           NOT NULL                    COMMENT '数量',
+    price       DECIMAL(10,2) NOT NULL                    COMMENT '单价',
+    remark      VARCHAR(255)                              COMMENT '个性化备注（甜度/温度/加料）',
+    FOREIGN KEY (order_id)    REFERENCES tb_order(id)     ON DELETE CASCADE,
+    FOREIGN KEY (drink_id)    REFERENCES tb_drink(id)     ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单详情表';
+
+
+-- ============================================================
+-- 测试数据
+-- ============================================================
+
+-- 品牌
+INSERT INTO tb_brand (name, logo, description) VALUES
+('喜茶',      'logo_heytea.png',    '灵感之茶，新茶饮开创者，以芝士奶盖茶闻名业界'),
+('奈雪的茶',  'logo_nayuki.png',    '一杯好茶，一口软欧包，主打水果茶与茶饮创新'),
+('茶颜悦色',  'logo_sexytea.png',   '长沙名片，中式国风茶饮，以"鲜茶+奶泡"独特工艺著称'),
+('蜜雪冰城',  'logo_mixue.png',     '高性价比国民茶饮品牌，主打冰淇淋与柠檬水系列'),
+('霸王茶姬',  'logo_chagee.png',    '以东方茶文化为底蕴，打造"伯牙绝弦"等经典茶饮');
+
+-- 分类
+INSERT INTO tb_category (name) VALUES
+('果茶'),
+('奶茶'),
+('纯茶'),
+('咖啡'),
+('鲜榨果汁');
+
+-- 饮品 (brand_id 1-5, category_id 1-5)
+INSERT INTO tb_drink (brand_id, category_id, name, price, image, description, sales, status) VALUES
+-- 喜茶 (brand_id=1)
+(1, 2, '芝芝莓莓',       32.00, 'drink_01.jpg', '鲜草莓搭配芝士奶盖，口感层次丰富',          1523, 1),
+(1, 2, '多肉葡萄',       29.00, 'drink_02.jpg', '手剥葡萄果肉，搭配清爽茶底与芝士',            1890, 1),
+(1, 1, '满杯红柚',       26.00, 'drink_03.jpg', '西柚果粒遇见茉莉绿茶，酸甜清爽',               987,  1),
+(1, 2, '芋泥波波牛乳',   28.00, 'drink_04.jpg', '软糯芋泥配Q弹波波，满满一口料',               2015, 1),
+
+-- 奈雪的茶 (brand_id=2)
+(2, 1, '霸气草莓',       29.00, 'drink_05.jpg', '整颗草莓搭配茉莉初雪茶底，果香四溢',          1340, 1),
+(2, 2, '霸气芝士葡萄',   32.00, 'drink_06.jpg', '巨峰葡萄搭配芝士奶盖，浓郁不腻',              1120, 1),
+(2, 1, '霸气橙子',       25.00, 'drink_07.jpg', '鲜切橙子片搭配清茶，维C满满的季节之选',        760,  1),
+(2, 3, '茉莉初雪',       16.00, 'drink_08.jpg', '精选茉莉花茶，清香悠长，纯粹之选',              890,  1),
+
+-- 茶颜悦色 (brand_id=3)
+(3, 2, '声声乌龙',       18.00, 'drink_09.jpg', '白桃乌龙奶茶，清甜桃香与醇厚茶香交融',        2560, 1),
+(3, 3, '桂花弄',         15.00, 'drink_10.jpg', '桂花乌龙纯茶，花香茶韵，余味悠长',             1780, 1),
+
+-- 蜜雪冰城 (brand_id=4)
+(4, 1, '柠檬水',          4.00, 'drink_11.jpg', '鲜切柠檬，酸甜清爽，解暑必备',                5600, 1),
+(4, 2, '奥利奥圣代',      7.00, 'drink_12.jpg', '冰淇淋搭配奥利奥碎，甜蜜享受',                4200, 1),
+(4, 1, '百香果果茶',      6.00, 'drink_13.jpg', '百香果配绿茶，酸甜鲜爽',                      3800, 1),
+
+-- 霸王茶姬 (brand_id=5)
+(5, 3, '伯牙绝弦',       22.00, 'drink_14.jpg', '茉莉雪芽纯茶，高山之韵，一曲绝弦',            3100, 1),
+(5, 2, '花田乌龙',       20.00, 'drink_15.jpg', '乌龙奶茶搭配花香，清雅回甘',                  2450, 1),
+(5, 1, '雾里寻香',       24.00, 'drink_16.jpg', '热带果茶混合茶底，层次分明，果香茶韵',        1680, 1);
+
+-- 饮品标签
+INSERT INTO tb_drink_tag (drink_id, tag) VALUES
+(1, '人气TOP'), (1, '芝士系列'), (1, '草莓'),
+(2, '人气TOP'), (2, '芝士系列'), (2, '葡萄'),
+(3, '清爽'),   (3, '西柚'),     (3, '低卡'),
+(4, '暖饮'),   (4, '芋泥'),     (4, '料多多'),
+(5, '人气TOP'), (5, '草莓'),     (5, '季节限定'),
+(6, '芝士系列'), (6, '葡萄'),
+(7, '清爽'),   (7, '橙子'),     (7, '维C'),
+(8, '纯粹'),   (8, '茉莉'),     (8, '经典'),
+(9, '人气TOP'), (9, '白桃'),     (9, '招牌'),
+(10, '经典'),  (10, '桂花'),    (10, '花香'),
+(11, '性价比'), (11, '清爽'),   (11, '解暑'),
+(12, '甜品'),  (12, '冰淇淋'),  (12, '奥利奥'),
+(13, '性价比'), (13, '百香果'), (13, '清爽'),
+(14, '人气TOP'), (14, '招牌'),  (14, '茉莉'),  (14, '经典'),
+(15, '花香'),  (15, '乌龙'),    (15, '招牌'),
+(16, '果香'),  (16, '热带风味'), (16, '层次感');
+
+-- 测试用户 (密码明文为 "123456"，实际应存储加密后的值)
+INSERT INTO tb_user (username, password, phone, avatar) VALUES
+('testuser', 'e10adc3949ba59abbe56e057f20f883e', '13800138000', 'avatar_default.jpg'),
+('张三',     'e10adc3949ba59abbe56e057f20f883e', '13912345678', 'avatar_01.jpg'),
+('李四',     'e10adc3949ba59abbe56e057f20f883e', '13698765432', 'avatar_02.jpg');
+
+-- 用户偏好
+INSERT INTO tb_user_preference (user_id, taste, sweetness, temperature, category_id) VALUES
+(1, '果香',   '少糖', '常温', 1),
+(1, '花香',   '半糖', '冰',   3),
+(2, '醇厚',   '全糖', '热',   2),
+(3, '清爽',   '微糖', '去冰', 1);
+

@@ -1,0 +1,113 @@
+package com.bubbletea.controller;
+
+import com.bubbletea.entity.*;
+import com.bubbletea.service.CartService;
+import com.bubbletea.service.OrderService;
+import com.bubbletea.service.impl.CartServiceImpl;
+import com.bubbletea.service.impl.OrderServiceImpl;
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.List;
+
+/**
+ * 订单控制器
+ *
+ * /order/confirm → 确认订单
+ * /order/create  → 提交订单
+ * /order/list    → 我的订单
+ * /order/detail  → 订单详情
+ */
+@WebServlet("/order/*")
+public class OrderServlet extends HttpServlet {
+
+    private final CartService  cartService  = new CartServiceImpl();
+    private final OrderService orderService = new OrderServiceImpl();
+
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        String path = req.getPathInfo();
+        if ("/confirm".equals(path)) {
+            confirm(req, resp);
+        } else if ("/list".equals(path)) {
+            list(req, resp);
+        } else if ("/detail".equals(path)) {
+            detail(req, resp);
+        } else {
+            resp.sendRedirect(req.getContextPath() + "/home");
+        }
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp)
+            throws IOException {
+        String path = req.getPathInfo();
+        if ("/create".equals(path)) {
+            create(req, resp);
+        } else {
+            resp.sendRedirect(req.getContextPath() + "/home");
+        }
+    }
+
+    /** 确认订单页面 */
+    private void confirm(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        User user = getUser(req);
+        if (user == null) { resp.sendRedirect(req.getContextPath() + "/user/login"); return; }
+
+        List<Cart> items = cartService.getCartItems(user.getId());
+        if (items.isEmpty()) {
+            resp.sendRedirect(req.getContextPath() + "/cart/list");
+            return;
+        }
+        BigDecimal total = cartService.getTotal(user.getId());
+        req.setAttribute("cartItems", items);
+        req.setAttribute("total", total);
+        req.getRequestDispatcher("/WEB-INF/jsp/order-confirm.jsp").forward(req, resp);
+    }
+
+    /** 提交订单 */
+    private void create(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        User user = getUser(req);
+        if (user == null) { resp.sendRedirect(req.getContextPath() + "/user/login"); return; }
+
+        int orderId = orderService.checkout(user.getId());
+        if (orderId > 0) {
+            resp.sendRedirect(req.getContextPath() + "/order/detail?orderId=" + orderId);
+        } else {
+            resp.sendRedirect(req.getContextPath() + "/cart/list");
+        }
+    }
+
+    /** 我的订单 */
+    private void list(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        User user = getUser(req);
+        if (user == null) { resp.sendRedirect(req.getContextPath() + "/user/login"); return; }
+
+        List<Orders> orders = orderService.getOrders(user.getId());
+        req.setAttribute("orders", orders);
+        req.getRequestDispatcher("/WEB-INF/jsp/order-list.jsp").forward(req, resp);
+    }
+
+    /** 订单详情 */
+    private void detail(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        int orderId = Integer.parseInt(req.getParameter("orderId"));
+        Orders order = orderService.getOrderDetail(orderId);
+        req.setAttribute("order", order);
+        req.getRequestDispatcher("/WEB-INF/jsp/order-detail.jsp").forward(req, resp);
+    }
+
+    private User getUser(HttpServletRequest req) {
+        HttpSession session = req.getSession(false);
+        return session != null ? (User) session.getAttribute("user") : null;
+    }
+}

@@ -1,0 +1,25 @@
+# Maven
+target/
+out/
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.idea_modules/
+
+# 编译
+*.class
+*.jar
+*.war
+
+# 日志
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Smart Tomcat
+.smarttomcat/
