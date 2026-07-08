@@ -40,28 +40,30 @@
 <div class="container" style="padding-top:24px;">
     <a href="<%= ctx %>/home" style="color:var(--green-500);font-size:14px;">← 返回首页</a>
 
-    <!-- 子导航：品牌 + 分类 -->
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 10px;">
-        <a href="<%= ctx %>/drink/list" class="badge <%= "all".equals(filterType) ? "badge-green" : "badge-gray" %>">📋 全部</a>
-        <% if (brands != null) for (Brand b : brands) { %>
-        <a href="<%= ctx %>/drink/list?brand_id=<%= b.getId() %>"
-           class="badge <%= "brand".equals(filterType) && request.getAttribute("filterId") != null && ((Integer)request.getAttribute("filterId")) == b.getId() ? "badge-green" : "badge-gray" %>"
-           style="text-decoration:none;"><%= b.getName() %></a>
-        <% } %>
-        <span style="color:#ccc;margin:0 4px;">|</span>
-        <% if (categories != null) for (Category c : categories) { %>
-        <a href="<%= ctx %>/drink/list?category_id=<%= c.getId() %>"
-           class="badge <%= "category".equals(filterType) && request.getAttribute("filterId") != null && ((Integer)request.getAttribute("filterId")) == c.getId() ? "badge-green" : "badge-gray" %>"
-           style="text-decoration:none;"><%= c.getName() %></a>
-        <% } %>
+    <!-- 品牌筛选 -->
+    <div class="filter-bar">
+        <span class="filter-label">品牌</span>
+        <div class="filter-chips">
+            <a href="<%= ctx %>/drink/list" class="filter-chip <%= "all".equals(filterType) ? "active" : "" %>">📋 全部</a>
+            <% if (brands != null) for (Brand b : brands) { %>
+            <a href="<%= ctx %>/drink/list?brand_id=<%= b.getId() %>"
+               class="filter-chip <%= "brand".equals(filterType) && request.getAttribute("filterId") != null && ((Integer)request.getAttribute("filterId")) == b.getId() ? "active" : "" %>">
+               <%= b.getName() %></a>
+            <% } %>
+        </div>
     </div>
 
-    <!-- 调试信息 -->
-    <div style="background:#fdfcf9;border:1px dashed #e0d8ce;border-radius:8px;padding:10px 16px;margin-bottom:20px;font-size:12px;color:var(--text-muted);">
-        🔍 筛选类型：<b><%= filterType != null ? filterType : "未知" %></b> &nbsp;|&nbsp;
-        当前标题：<b><%= title != null ? title : "无" %></b> &nbsp;|&nbsp;
-        商品数量：<b><%= count %> 款</b>
-        &nbsp;<span style="color:#ccc;">（调试信息，上线后可移除）</span>
+    <!-- 分类筛选 -->
+    <div class="filter-bar">
+        <span class="filter-label">分类</span>
+        <div class="filter-chips">
+            <% if (categories != null) for (Category c : categories) { %>
+            <a href="<%= ctx %>/drink/list?category_id=<%= c.getId() %>"
+               class="filter-chip cat <%= "category".equals(filterType) && request.getAttribute("filterId") != null && ((Integer)request.getAttribute("filterId")) == c.getId() ? "active" : "" %>">
+               <span class="emoji"><%= c.getName().contains("果茶") ? "🍊" : c.getName().contains("奶茶") ? "🥛" : c.getName().contains("纯茶") ? "🍃" : c.getName().contains("咖啡") ? "☕" : "🧃" %></span>
+               <%= c.getName() %></a>
+            <% } %>
+        </div>
     </div>
 
     <div class="section-title" style="margin-top:0;">

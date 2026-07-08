@@ -428,6 +428,55 @@ select.form-control {
 .badge-blue   { background: #e3f2fd; color: #1565c0; }
 .badge-gray   { background: #eee; color: #888; }
 
+/* ---------- Filter Bar (drink list page) ---------- */
+.filter-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 20px 24px;
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    animation: fadeInUp .4s ease both;
+}
+.filter-bar:nth-child(3) { animation-delay: .1s; }
+.filter-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green-700);
+    min-width: 48px;
+    padding-top: 7px;
+    flex-shrink: 0;
+}
+.filter-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 18px;
+    border-radius: 22px;
+    font-size: 13px;
+    font-weight: 500;
+    background: #f5f0ea;
+    color: var(--text-light);
+    transition: all .25s ease;
+    border: 2px solid transparent;
+    text-decoration: none;
+}
+.filter-chip:hover {
+    background: var(--green-100);
+    color: var(--green-700);
+    transform: translateY(-2px);
+}
+.filter-chip.active {
+    background: var(--green-700);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(74,103,65,.25);
+    border-color: var(--green-700);
+}
+.filter-chip .emoji { font-size: 16px; }
+
 /* ---------- Steps ---------- */
 .steps { display: flex; justify-content: center; gap: 56px; margin: 32px 0; }
 .step { text-align: center; }
