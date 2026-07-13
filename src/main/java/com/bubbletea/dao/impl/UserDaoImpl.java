@@ -13,7 +13,7 @@ public class UserDaoImpl implements UserDao {
 
     @Override
     public User findByUsername(String username) {
-        String sql = "SELECT id, username, password, phone, avatar, create_time, role FROM tb_user WHERE username = ?";
+        String sql = "SELECT id, username, password, phone, avatar, create_time, role, points, membership FROM tb_user WHERE username = ?";
         Connection conn = null;
         PreparedStatement ps = null;
         ResultSet rs = null;
@@ -71,6 +71,8 @@ public class UserDaoImpl implements UserDao {
         user.setAvatar(rs.getString("avatar"));
         user.setCreateTime(rs.getTimestamp("create_time"));
         user.setRole(rs.getInt("role"));
+        user.setPoints(rs.getInt("points"));
+        user.setMembership(rs.getString("membership"));
         return user;
     }
 }

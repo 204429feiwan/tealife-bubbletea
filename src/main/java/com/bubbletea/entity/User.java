@@ -15,6 +15,8 @@ public class User implements Serializable {
     private String avatar;
     private Date createTime;
     private Integer role;
+    private Integer points;
+    private String  membership;
 
     public User() {}
 
@@ -43,6 +45,12 @@ public class User implements Serializable {
 
     public Integer getRole() { return role; }
     public void setRole(Integer role) { this.role = role; }
+
+    public Integer getPoints() { return points; }
+    public void setPoints(Integer points) { this.points = points; }
+
+    public String getMembership() { return membership; }
+    public void setMembership(String membership) { this.membership = membership; }
 
     public boolean isAdmin() { return role != null && role == 1; }
 

@@ -200,11 +200,65 @@ INSERT INTO tb_drink_tag (drink_id, tag) VALUES
 (15, '花香'),  (15, '乌龙'),    (15, '招牌'),
 (16, '果香'),  (16, '热带风味'), (16, '层次感');
 
--- 测试用户 (密码明文为 "123456"，实际应存储加密后的值)
-INSERT INTO tb_user (username, password, phone, avatar) VALUES
-('testuser', 'e10adc3949ba59abbe56e057f20f883e', '13800138000', 'avatar_default.jpg'),
-('张三',     'e10adc3949ba59abbe56e057f20f883e', '13912345678', 'avatar_01.jpg'),
-('李四',     'e10adc3949ba59abbe56e057f20f883e', '13698765432', 'avatar_02.jpg');
+-- ============================================================
+-- 10. 评分评论表
+-- ============================================================
+CREATE TABLE tb_review (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '评论ID',
+    user_id     INT           NOT NULL                    COMMENT '用户ID',
+    drink_id    INT           NOT NULL                    COMMENT '饮品ID',
+    order_id    INT           NOT NULL                    COMMENT '订单ID',
+    rating      TINYINT       NOT NULL                    COMMENT '评分(1-5)',
+    content     TEXT                                     COMMENT '评论文本',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP   COMMENT '评论时间',
+    FOREIGN KEY (user_id)     REFERENCES tb_user(id)      ON DELETE CASCADE,
+    FOREIGN KEY (drink_id)    REFERENCES tb_drink(id)     ON DELETE CASCADE,
+    FOREIGN KEY (order_id)    REFERENCES tb_order(id)     ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='饮品评分评论表';
+
+-- ============================================================
+-- 11. 收藏表
+-- ============================================================
+CREATE TABLE tb_favorite (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '收藏ID',
+    user_id     INT           NOT NULL                    COMMENT '用户ID',
+    drink_id    INT           NOT NULL                    COMMENT '饮品ID',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP   COMMENT '收藏时间',
+    UNIQUE KEY uk_user_drink (user_id, drink_id),
+    FOREIGN KEY (user_id)     REFERENCES tb_user(id)      ON DELETE CASCADE,
+    FOREIGN KEY (drink_id)    REFERENCES tb_drink(id)     ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户收藏表';
+
+-- ============================================================
+-- 12. 积分记录表
+-- ============================================================
+CREATE TABLE tb_points_log (
+    id          INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '记录ID',
+    user_id     INT           NOT NULL                    COMMENT '用户ID',
+    points      INT           NOT NULL                    COMMENT '积分变动',
+    type        VARCHAR(20)   NOT NULL                    COMMENT '类型(earn/redeem)',
+    description VARCHAR(255)                              COMMENT '描述',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP   COMMENT '时间',
+    FOREIGN KEY (user_id)     REFERENCES tb_user(id)      ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='积分记录表';
+
+-- ============================================================
+-- 用户表添加积分和会员等级字段
+-- ============================================================
+ALTER TABLE tb_user ADD COLUMN points    INT         DEFAULT 0        COMMENT '积分';
+ALTER TABLE tb_user ADD COLUMN membership VARCHAR(20) DEFAULT '普通会员' COMMENT '会员等级';
+ALTER TABLE tb_user ADD COLUMN role      TINYINT     DEFAULT 0        COMMENT '角色(0=用户 1=管理员)';
+
+-- ============================================================
+-- 测试数据
+-- ============================================================
+
+-- 测试用户 (密码: 123456 的 MD5)
+INSERT INTO tb_user (username, password, phone, avatar, points, membership, role) VALUES
+('testuser', 'e10adc3949ba59abbe56e057f20f883e', '13800138000', 'avatar_default.jpg', 320, '银卡会员', 0),
+('张三',     'e10adc3949ba59abbe56e057f20f883e', '13912345678', 'avatar_01.jpg',      80, '普通会员', 0),
+('李四',     'e10adc3949ba59abbe56e057f20f883e', '13698765432', 'avatar_02.jpg',     560, '金卡会员', 0),
+('admin',    'e10adc3949ba59abbe56e057f20f883e', NULL,               'avatar_admin.jpg',  0, '普通会员', 1);
 
 -- 用户偏好
 INSERT INTO tb_user_preference (user_id, taste, sweetness, temperature, category_id) VALUES
@@ -212,4 +266,16 @@ INSERT INTO tb_user_preference (user_id, taste, sweetness, temperature, category
 (1, '花香',   '半糖', '冰',   3),
 (2, '醇厚',   '全糖', '热',   2),
 (3, '清爽',   '微糖', '去冰', 1);
+
+-- 测试评分
+INSERT INTO tb_review (user_id, drink_id, order_id, rating, content) VALUES
+(1, 1, 1, 5, '超级好喝！草莓味很浓郁，芝士奶盖超级绵密，强烈推荐！'),
+(2, 9, 2, 4, '声声乌龙yyds，白桃味很清新，就是价格小贵'),
+(3, 14, 3, 5, '伯牙绝弦不愧是招牌，茉莉花香很雅致，每次必点');
+
+-- 测试收藏
+INSERT INTO tb_favorite (user_id, drink_id) VALUES
+(1, 1), (1, 9), (1, 14),
+(2, 9), (2, 10),
+(3, 11), (3, 14);
 

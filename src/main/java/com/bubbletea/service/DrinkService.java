@@ -8,4 +8,5 @@ public interface DrinkService {
     List<Drink> findByBrand(int brandId);
     List<Drink> findByCategory(int categoryId);
     Drink findById(int id);
+    List<Drink> searchByName(String keyword);
 }

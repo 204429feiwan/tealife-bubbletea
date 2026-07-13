@@ -39,6 +39,25 @@ public class DrinkDaoImpl implements DrinkDao {
     }
 
     @Override
+    public List<Drink> findByIds(List<Integer> ids) {
+        if (ids == null || ids.isEmpty()) return new ArrayList<>();
+        StringBuilder sb = new StringBuilder("(");
+        for (int i = 0; i < ids.size(); i++) {
+            if (i > 0) sb.append(",");
+            sb.append("?");
+        }
+        sb.append(")");
+        return queryList(BASE_SQL + "WHERE d.id IN " + sb.toString() + " ORDER BY d.sales DESC",
+                ids.toArray());
+    }
+
+    @Override
+    public List<Drink> searchByName(String keyword) {
+        return queryList(BASE_SQL + "WHERE d.status = 1 AND d.name LIKE ? ORDER BY d.sales DESC LIMIT 8",
+                "%" + keyword + "%");
+    }
+
+    @Override
     public int insert(Drink d) {
         String sql = "INSERT INTO tb_drink (brand_id,category_id,name,price,image,description,sales,status) VALUES (?,?,?,?,?,?,?,?)";
         try (Connection conn = DBUtil.getConnection();

@@ -1,55 +1,59 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<%@ page import="com.bubbletea.entity.*, java.util.*" %>
-<%
-    List<Drink>    drinks     = (List<Drink>)    request.getAttribute("drinks");
-    List<Brand>    brands     = (List<Brand>)    request.getAttribute("brands");
-    List<Category> categories = (List<Category>) request.getAttribute("categories");
-    String title      = (String) request.getAttribute("title");
-    String filterType = (String) request.getAttribute("filterType");
-    User user = (User) session.getAttribute("user");
-    String ctx = request.getContextPath();
-    int count = (drinks != null) ? drinks.size() : 0;
-%>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
-    <title><%= title != null ? title : "发现茶饮" %> · TeaLife</title>
-    <link rel="stylesheet" href="<%= ctx %>/css/style.css">
+    <title>${not empty title ? title : '发现茶饮'} · TeaLife</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
 </head>
 <body>
 <nav class="navbar">
-    <a href="<%= ctx %>/home" class="brand"><span class="icon">🍵</span> TeaLife</a>
+    <a href="${pageContext.request.contextPath}/home" class="brand"><span class="icon">🍵</span> TeaLife</a>
     <div class="nav-links">
-        <a href="<%= ctx %>/home">首页</a>
-        <a href="<%= ctx %>/drink/list" class="active">发现茶饮</a>
-        <a href="<%= ctx %>/recommend">我的推荐</a>
-        <a href="<%= ctx %>/cart/list">🛒 购物车</a>
-        <a href="<%= ctx %>/order/list">📦 订单</a>
+        <a href="${pageContext.request.contextPath}/home">首页</a>
+        <a href="${pageContext.request.contextPath}/drink/list" class="active">发现茶饮</a>
+        <a href="${pageContext.request.contextPath}/recommend">我的推荐</a>
+        <a href="${pageContext.request.contextPath}/cart/list">🛒 购物车</a>
+        <a href="${pageContext.request.contextPath}/order/list">📦 订单</a>
+        <c:if test="${not empty sessionScope.user}">
+            <a href="${pageContext.request.contextPath}/favorite/list">❤️ 收藏</a>
+        </c:if>
     </div>
     <div class="nav-right">
-        <% if (user != null) { %>
-            <span class="user">👤 <%= user.getUsername() %></span>
-            <a href="<%= ctx %>/user/logout" class="btn-sm btn-outline">退出</a>
-        <% } else { %>
-            <a href="<%= ctx %>/user/login" class="btn-sm btn-outline">登录</a>
-        <% } %>
+        <c:choose>
+            <c:when test="${not empty sessionScope.user}">
+                <span class="user">👤 ${sessionScope.user.username}</span>
+                <a href="${pageContext.request.contextPath}/user/logout" class="btn-sm btn-outline">退出</a>
+            </c:when>
+            <c:otherwise>
+                <a href="${pageContext.request.contextPath}/user/login" class="btn-sm btn-outline">登录</a>
+            </c:otherwise>
+        </c:choose>
+        <button id="themeToggle" class="btn-sm btn-outline" style="font-size:16px;" title="切换深色模式">🌙</button>
     </div>
 </nav>
 
 <div class="container" style="padding-top:24px;">
-    <a href="<%= ctx %>/home" style="color:var(--green-500);font-size:14px;">← 返回首页</a>
+    <a href="${pageContext.request.contextPath}/home" style="color:var(--green-500);font-size:14px;">← 返回首页</a>
+
+    <!-- 搜索栏 -->
+    <div class="search-wrap" style="margin-top:16px;">
+        <input type="text" id="searchDrink" placeholder="🔍 搜索茶饮..." autocomplete="off">
+        <div class="search-suggestions" id="searchSuggestions"></div>
+    </div>
 
     <!-- 品牌筛选 -->
     <div class="filter-bar">
         <span class="filter-label">品牌</span>
         <div class="filter-chips">
-            <a href="<%= ctx %>/drink/list" class="filter-chip <%= "all".equals(filterType) ? "active" : "" %>">📋 全部</a>
-            <% if (brands != null) for (Brand b : brands) { %>
-            <a href="<%= ctx %>/drink/list?brand_id=<%= b.getId() %>"
-               class="filter-chip <%= "brand".equals(filterType) && request.getAttribute("filterId") != null && ((Integer)request.getAttribute("filterId")) == b.getId() ? "active" : "" %>">
-               <%= b.getName() %></a>
-            <% } %>
+            <a href="${pageContext.request.contextPath}/drink/list"
+               class="filter-chip ${'all' eq filterType ? 'active' : ''}">📋 全部</a>
+            <c:forEach items="${brands}" var="b">
+                <a href="${pageContext.request.contextPath}/drink/list?brand_id=${b.id}"
+                   class="filter-chip ${'brand' eq filterType && filterId eq b.id ? 'active' : ''}">
+                    ${b.name}</a>
+            </c:forEach>
         </div>
     </div>
 
@@ -57,54 +61,61 @@
     <div class="filter-bar">
         <span class="filter-label">分类</span>
         <div class="filter-chips">
-            <% if (categories != null) for (Category c : categories) { %>
-            <a href="<%= ctx %>/drink/list?category_id=<%= c.getId() %>"
-               class="filter-chip cat <%= "category".equals(filterType) && request.getAttribute("filterId") != null && ((Integer)request.getAttribute("filterId")) == c.getId() ? "active" : "" %>">
-               <span class="emoji"><%= c.getName().contains("果茶") ? "🍊" : c.getName().contains("奶茶") ? "🥛" : c.getName().contains("纯茶") ? "🍃" : c.getName().contains("咖啡") ? "☕" : "🧃" %></span>
-               <%= c.getName() %></a>
-            <% } %>
+            <c:forEach items="${categories}" var="c">
+                <c:set var="emoji" value="${c.name.contains('果茶') ? '🍊' : c.name.contains('奶茶') ? '🥛' : c.name.contains('纯茶') ? '🍃' : c.name.contains('咖啡') ? '☕' : '🧃'}"/>
+                <a href="${pageContext.request.contextPath}/drink/list?category_id=${c.id}"
+                   class="filter-chip cat ${'category' eq filterType && filterId eq c.id ? 'active' : ''}">
+                    <span class="emoji">${emoji}</span>
+                    ${c.name}</a>
+            </c:forEach>
         </div>
     </div>
 
     <div class="section-title" style="margin-top:0;">
-        <% if ("brand".equals(filterType)) { %>🏷️
-        <% } else if ("category".equals(filterType)) { %>📂
-        <% } else { %>📋<% } %>
-        <%= title != null ? title : "发现茶饮" %>
-        <span style="font-size:14px;color:var(--text-muted);font-weight:400;">（共 <%= count %> 款）</span>
+        <c:choose>
+            <c:when test="${'brand' eq filterType}">🏷️</c:when>
+            <c:when test="${'category' eq filterType}">📂</c:when>
+            <c:otherwise>📋</c:otherwise>
+        </c:choose>
+        ${not empty title ? title : '发现茶饮'}
+        <span style="font-size:14px;color:var(--text-muted);font-weight:400;">（共 ${not empty drinks ? drinks.size() : 0} 款）</span>
     </div>
 
-    <% if (drinks == null || drinks.isEmpty()) { %>
-    <div class="empty-state">
-        <div class="icon">🔍</div>
-        <p><b>该分类暂无饮品</b></p>
-        <p style="font-size:13px;color:var(--text-muted);">该分类下暂未上架商品，敬请期待</p>
-        <a href="<%= ctx %>/drink/list" class="btn btn-primary" style="margin-top:12px;">查看全部饮品</a>
-    </div>
-    <% } else { %>
-    <div class="grid-4">
-        <% for (Drink d : drinks) { %>
-        <a href="<%= ctx %>/drink/detail?id=<%= d.getId() %>" class="drink-card">
-            <div class="card-img">
-                <img src="<%= ctx %>/images/<%= d.getImage() != null ? d.getImage() : "default/drink.svg" %>"
-                     alt="<%= d.getName() %>"
-                     onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
-                <span class="img-fallback" style="display:none;">🧋</span>
+    <c:choose>
+        <c:when test="${empty drinks}">
+            <div class="empty-state">
+                <div class="icon">🔍</div>
+                <p><b>该分类暂无饮品</b></p>
+                <p style="font-size:13px;color:var(--text-muted);">该分类下暂未上架商品，敬请期待</p>
+                <a href="${pageContext.request.contextPath}/drink/list" class="btn btn-primary" style="margin-top:12px;">查看全部饮品</a>
             </div>
-            <div class="card-body">
-                <div class="brand-line"><%= d.getBrandName() %> · <%= d.getCategoryName() %></div>
-                <div class="drink-name"><%= d.getName() %></div>
-                <div class="drink-meta"><%= d.getDescription() != null && d.getDescription().length() > 24 ? d.getDescription().substring(0,24)+"…" : (d.getDescription() != null ? d.getDescription() : "") %></div>
-                <div class="card-footer">
-                    <span class="price">¥<%= d.getPrice() %></span>
-                    <span class="sales">已售 <%= d.getSales() %></span>
-                </div>
+        </c:when>
+        <c:otherwise>
+            <div class="grid-4">
+                <c:forEach items="${drinks}" var="d">
+                    <a href="${pageContext.request.contextPath}/drink/detail?id=${d.id}" class="drink-card">
+                        <div class="card-img">
+                            <img src="${pageContext.request.contextPath}/images/${not empty d.image ? d.image : 'default/drink.svg'}"
+                                 alt="${d.name}"
+                                 onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+                            <span class="img-fallback" style="display:none;">🧋</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="brand-line">${d.brandName} · ${d.categoryName}</div>
+                            <div class="drink-name">${d.name}</div>
+                            <div class="drink-meta">${d.description.length() > 24 ? d.description.substring(0,24).concat('…') : d.description}</div>
+                            <div class="card-footer">
+                                <span class="price">¥${d.price}</span>
+                                <span class="sales">已售 ${d.sales}</span>
+                            </div>
+                        </div>
+                    </a>
+                </c:forEach>
             </div>
-        </a>
-        <% } %>
-    </div>
-    <% } %>
+        </c:otherwise>
+    </c:choose>
 </div>
-<script src="<%= ctx %>/js/main.js"></script>
+<script>window._ctx = '${pageContext.request.contextPath}';</script>
+<script src="${pageContext.request.contextPath}/js/main.js"></script>
 </body>
 </html>

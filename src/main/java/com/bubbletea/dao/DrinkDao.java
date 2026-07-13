@@ -8,6 +8,8 @@ public interface DrinkDao {
     List<Drink> findByBrand(int brandId);
     List<Drink> findByCategory(int categoryId);
     Drink findById(int id);
+    List<Drink> findByIds(List<Integer> ids);
+    List<Drink> searchByName(String keyword);
     int insert(Drink drink);
     int update(Drink drink);
     int delete(int id);

@@ -26,6 +26,7 @@ public class AdminServlet extends HttpServlet {
 
         switch (path) {
             case "/home":   home(req, resp);   break;
+            case "/dashboard": dashboard(req, resp); break;
             case "/drink":  drinkList(req, resp); break;
             case "/drinkEdit": drinkEdit(req, resp); break;
             case "/brand":  brandList(req, resp); break;
@@ -74,6 +75,11 @@ public class AdminServlet extends HttpServlet {
         req.setAttribute("drinkCount", stats[1]);
         req.setAttribute("orderCount", stats[2]);
         req.getRequestDispatcher("/WEB-INF/jsp/admin-home.jsp").forward(req, resp);
+    }
+
+    /* ===== 数据大屏 ===== */
+    private void dashboard(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        req.getRequestDispatcher("/WEB-INF/jsp/admin-dashboard.jsp").forward(req, resp);
     }
 
     /* ===== 饮品管理 ===== */

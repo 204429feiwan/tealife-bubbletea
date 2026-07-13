@@ -195,6 +195,76 @@
         });
     }
 
+    // ===== 深色模式切换 =====
+    function initThemeToggle() {
+        var btn = document.getElementById('themeToggle');
+        if (!btn) return;
+
+        // 读取 localStorage 中的主题设置
+        var saved = localStorage.getItem('tealife-theme');
+        if (saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            btn.textContent = '☀️';
+        }
+
+        btn.addEventListener('click', function () {
+            var current = document.documentElement.getAttribute('data-theme');
+            if (current === 'dark') {
+                document.documentElement.removeAttribute('data-theme');
+                btn.textContent = '🌙';
+                localStorage.setItem('tealife-theme', 'light');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                btn.textContent = '☀️';
+                localStorage.setItem('tealife-theme', 'dark');
+            }
+        });
+    }
+
+    // ===== 搜索自动补全 =====
+    function initSearchAutocomplete() {
+        var searchInput = document.getElementById('searchDrink');
+        if (!searchInput) return;
+        var suggestions = document.getElementById('searchSuggestions');
+        var timer = null;
+
+        searchInput.addEventListener('input', function () {
+            clearTimeout(timer);
+            var q = this.value.trim();
+            if (q.length < 1) {
+                if (suggestions) suggestions.classList.remove('show');
+                return;
+            }
+            timer = setTimeout(function () {
+                var ctx = window.location.pathname.indexOf('/') >= 0 ? '' : '/bubbletea';
+                // 从当前页面获取 context path
+                var baseEl = document.querySelector('link[href]');
+                var ctxPath = '/bubbletea'; // 默认
+                if (typeof window._ctx !== 'undefined') ctxPath = window._ctx;
+
+                fetch(ctxPath + '/drink/suggest?q=' + encodeURIComponent(q))
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (!data.length || !suggestions) { suggestions && suggestions.classList.remove('show'); return; }
+                        suggestions.innerHTML = data.map(function (d) {
+                            return '<a href="' + ctxPath + '/drink/detail?id=' + d.id + '">' +
+                                '<img src="' + ctxPath + '/images/' + d.image + '" onerror="this.style.display=\'none\'">' +
+                                '<div class="info"><div class="name">' + d.name + '</div><div class="meta">' + d.brand + '</div></div>' +
+                                '<div class="price">¥' + d.price + '</div></a>';
+                        }).join('');
+                        suggestions.classList.add('show');
+                    });
+            }, 250);
+        });
+
+        // 点击外部关闭建议
+        document.addEventListener('click', function (e) {
+            if (suggestions && !searchInput.contains(e.target) && !suggestions.contains(e.target)) {
+                suggestions.classList.remove('show');
+            }
+        });
+    }
+
     // ===== 初始化 =====
     document.addEventListener('DOMContentLoaded', function () {
         initSteppers();
@@ -205,5 +275,7 @@
         initValidation();
         initNavShadow();
         initDashboardAnim();
+        initThemeToggle();
+        initSearchAutocomplete();
     });
 })();

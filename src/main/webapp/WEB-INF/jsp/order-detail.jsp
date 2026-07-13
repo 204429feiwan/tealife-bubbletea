@@ -6,6 +6,8 @@
     String ctx = request.getContextPath();
     java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
     int sc = order.getStatusCode();
+    String toast = (String) session.getAttribute("toast");
+    if (toast != null) { session.removeAttribute("toast"); }
 %>
 <!DOCTYPE html>
 <html>
@@ -18,6 +20,10 @@
         .detail-card .order-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
         .item-row { display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid #f5f0ea; }
         .item-row .spec { font-size:12px; color:#8c8075; }
+        .review-section { margin-top:24px; padding-top:24px; border-top:1px solid #eee; }
+        .star-rating { display:flex; gap:6px; font-size:32px; cursor:pointer; }
+        .star-rating .star { transition:transform .15s; color:#ddd; }
+        .star-rating .star.active, .star-rating .star:hover { color:#f0a050; transform:scale(1.1); }
     </style>
 </head>
 <body>
@@ -33,6 +39,7 @@
     <div class="nav-right">
         <% if (user != null) { %>
             <span class="user">👤 <%= user.getUsername() %></span>
+            <% if (user.isAdmin()) { %><a href="<%= ctx %>/admin/home" class="btn-sm btn-outline">后台</a><% } %>
             <a href="<%= ctx %>/user/logout" class="btn-sm btn-login">退出</a>
         <% } %>
     </div>
@@ -40,6 +47,10 @@
 
 <div class="container" style="padding-top:36px;max-width:700px;">
     <a href="<%= ctx %>/order/list" style="color:#5b8c5a;font-size:14px;">← 我的订单</a>
+
+    <% if (toast != null) { %>
+    <div class="alert alert-ok" style="margin-top:16px;"><%= toast %></div>
+    <% } %>
 
     <div class="detail-card" style="margin-top:20px;">
         <div class="order-header">
@@ -51,7 +62,6 @@
             <span class="badge <%= badgeClass %>" style="font-size:14px;padding:6px 16px;"><%= order.getStatus() %></span>
         </div>
 
-        <!-- 制作进度 -->
         <div class="steps" style="justify-content:space-around;padding:0 20px;">
             <div class="step done">
                 <div class="circle">✅</div>
@@ -67,7 +77,6 @@
             </div>
         </div>
 
-        <!-- 商品明细 -->
         <div style="margin-top:24px;padding-top:24px;border-top:1px solid #eee;">
             <% for (OrderItem oi : order.getItems()) { %>
             <div class="item-row">
@@ -82,13 +91,62 @@
             <% } %>
         </div>
 
-        <!-- 合计 -->
         <div class="footer-bar">
             <span style="font-size:15px;color:#8c8075;">实付金额</span>
             <span class="total">¥<%= order.getTotalPrice() %></span>
         </div>
+
+        <!-- 评价区域 -->
+        <% if (sc >= 2 && order.getItems() != null && !order.getItems().isEmpty()) { %>
+        <div class="review-section" id="reviewSection">
+            <h3 style="font-size:16px;margin-bottom:12px;">📝 评价本次消费</h3>
+            <% for (OrderItem oi : order.getItems()) { %>
+            <div style="margin-bottom:16px;padding:16px;background:#fdfcf9;border-radius:8px;">
+                <div style="font-weight:600;margin-bottom:8px;"><%= oi.getDrinkName() %></div>
+                <form action="<%= ctx %>/review/submit" method="post">
+                    <input type="hidden" name="drinkId" value="<%= oi.getDrinkId() %>">
+                    <input type="hidden" name="orderId" value="<%= order.getId() %>">
+                    <div class="star-rating" data-rating="5">
+                        <span class="star active" data-val="1">★</span>
+                        <span class="star active" data-val="2">★</span>
+                        <span class="star active" data-val="3">★</span>
+                        <span class="star active" data-val="4">★</span>
+                        <span class="star active" data-val="5">★</span>
+                    </div>
+                    <input type="hidden" name="rating" value="5" class="rating-input">
+                    <textarea name="content" class="form-control" style="height:60px;margin-top:8px;" placeholder="说点什么吧...（选填）"></textarea>
+                    <button type="submit" class="btn btn-primary btn-sm" style="margin-top:8px;">提交评价</button>
+                </form>
+            </div>
+            <% } %>
+        </div>
+        <% } %>
     </div>
 </div>
+
+<div id="toast" class="toast"></div>
 <script src="<%= ctx %>/js/main.js"></script>
+<script>
+// 星级评分交互
+document.querySelectorAll('.star-rating').forEach(group => {
+    const stars = group.querySelectorAll('.star');
+    const input = group.parentElement.querySelector('.rating-input');
+    stars.forEach(star => {
+        star.addEventListener('click', function() {
+            const val = parseInt(this.dataset.val);
+            if (input) input.value = val;
+            stars.forEach((s, i) => s.classList.toggle('active', i < val));
+        });
+        star.addEventListener('mouseenter', function() {
+            const val = parseInt(this.dataset.val);
+            stars.forEach((s, i) => s.classList.toggle('active', i < val));
+        });
+    });
+    group.addEventListener('mouseleave', function() {
+        const cur = input ? parseInt(input.value) : 5;
+        stars.forEach((s, i) => s.classList.toggle('active', i < cur));
+    });
+});
+</script>
 </body>
 </html>

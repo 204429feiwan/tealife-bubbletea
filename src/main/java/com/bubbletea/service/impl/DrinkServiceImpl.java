@@ -22,4 +22,7 @@ public class DrinkServiceImpl implements DrinkService {
 
     @Override
     public Drink findById(int id) { return drinkDao.findById(id); }
+
+    @Override
+    public List<Drink> searchByName(String keyword) { return drinkDao.searchByName(keyword); }
 }
