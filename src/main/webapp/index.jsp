@@ -34,15 +34,21 @@
         <a href="<%= ctx %>/cart/list">🛒 购物车</a>
         <a href="<%= ctx %>/order/list">📦 订单</a>
         <% if (user != null) { %><a href="<%= ctx %>/favorite/list">❤️ 收藏</a><% } %>
+        <% if (user != null) { %><a href="<%= ctx %>/coupon/list">🎫 优惠券</a><% } %>
     </div>
     <div class="nav-right">
         <% if (user != null) { %>
-            <span class="user">👤 <%= user.getUsername() %></span>
+            <span class="user">
+                <%= user.getMembership() != null ? "["+user.getMembership()+"]" : "" %> 👤 <%= user.getUsername() %>
+                <% if (user.getPoints() != null && user.getPoints() > 0) { %>
+                <span style="color:var(--accent);margin-left:4px;">💰<%= user.getPoints() %>分</span>
+                <% } %>
+            </span>
             <% if (user.isAdmin()) { %><a href="<%= ctx %>/admin/home" class="btn-sm btn-outline">后台</a><% } %>
-            <a href="<%= ctx %>/user/logout" class="btn-sm btn-login">退出</a>
+            <a href="<%= ctx %>/user/logout" class="btn-sm btn-outline">退出</a>
         <% } else { %>
-            <a href="<%= ctx %>/user/login" class="btn-sm btn-login">登录</a>
-            <a href="<%= ctx %>/user/register" class="btn-sm btn-register">注册</a>
+            <a href="<%= ctx %>/user/login" class="btn-sm btn-outline">登录</a>
+            <a href="<%= ctx %>/user/register" class="btn-sm btn-primary">注册</a>
         <% } %>
         <button id="themeToggle" class="btn-sm btn-outline" style="font-size:16px;" title="切换深色模式">🌙</button>
     </div>

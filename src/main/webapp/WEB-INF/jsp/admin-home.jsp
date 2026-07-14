@@ -18,9 +18,11 @@
     <aside class="sidebar">
         <div class="brand">🍵 TeaLife</div>
         <a href="<%= ctx %>/admin/home" class="active">📊 控制台</a>
+        <a href="<%= ctx %>/admin/dashboard">📈 数据大屏</a>
         <a href="<%= ctx %>/admin/drink">🧋 饮品管理</a>
         <a href="<%= ctx %>/admin/brand">🏷️ 品牌管理</a>
         <a href="<%= ctx %>/admin/order">📦 订单管理</a>
+        <a href="<%= ctx %>/admin/user">👥 用户管理</a>
         <a href="<%= ctx %>/home" style="margin-top:auto;">← 返回前台</a>
     </aside>
     <main class="admin-main">

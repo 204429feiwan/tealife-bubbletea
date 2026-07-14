@@ -317,47 +317,6 @@ img { max-width: 100%; display: block; }
     box-shadow: 0 2px 8px rgba(0,0,0,.15);
 }
 
-/* ---------- Banner ---------- */
-.banner {
-    color: #fff;
-    text-align: center;
-    padding: 100px 24px 84px;
-    position: relative;
-    overflow: hidden;
-    min-height: 360px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-.banner::after {
-    content: '';
-    position: absolute;
-    bottom: 0; left: 0; right: 0;
-    height: 60px;
-    background: linear-gradient(transparent, #faf7f2);
-    pointer-events: none;
-}
-.banner-slide {
-    animation: fadeIn .6s ease;
-    transition: opacity .6s ease;
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 100px 24px 84px;
-}
-.banner h1 { font-size: 40px; font-weight: 800; margin-bottom: 12px; position: relative; z-index: 2; text-shadow: 0 2px 16px rgba(0,0,0,.5); }
-.banner p { font-size: 18px; margin-bottom: 32px; position: relative; z-index: 2; text-shadow: 0 1px 8px rgba(0,0,0,.4); color: rgba(255,255,255,.92); }
-.banner .btn { position: relative; z-index: 2; }
-.banner .btn-white { box-shadow: 0 6px 24px rgba(0,0,0,.25); }
-.banner .btn-white:hover { box-shadow: 0 10px 32px rgba(0,0,0,.35); }
-.banner-dots { display: flex; justify-content: center; gap: 8px; margin-top: 20px; position: relative; z-index: 2; }
-.banner-dot { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.4); cursor: pointer; transition: var(--transition); }
-.banner-dot.active { background: #fff; width: 32px; border-radius: 6px; }
-
 /* ---------- Container ---------- */
 .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 .page-section { padding: 48px 0; }
@@ -379,6 +338,8 @@ img { max-width: 100%; display: block; }
     background: var(--green-500);
     border-radius: 2px;
 }
+.nav-badge { background:#ff4757; color:#fff; border-radius:10px; padding:0 6px; font-size:10px; margin-left:4px; }
+.user-points { color:var(--accent); margin-left:4px; }
 
 /* ---------- Grids ---------- */
 .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
@@ -760,8 +721,6 @@ select.form-control {
     .navbar .nav-links { display: none; }
     .grid-3, .grid-4, .grid-5 { grid-template-columns: repeat(2, 1fr); }
     .grid-2 { grid-template-columns: 1fr; }
-    .banner h1 { font-size: 28px; }
-    .banner p { font-size: 15px; }
     .container { padding: 0 16px; }
     .steps { gap: 24px; }
     .steps .circle { width: 40px; height: 40px; font-size: 18px; }

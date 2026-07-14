@@ -39,6 +39,11 @@ public class UserServiceImpl implements UserService {
         return null;  // 密码错误
     }
 
+    @Override
+    public User findById(int id) {
+        return userDao.findById(id);
+    }
+
     /** MD5 加密 */
     private String md5(String input) {
         try {

@@ -22,6 +22,7 @@
         <a href="<%= ctx %>/cart/list">🛒 购物车</a>
         <a href="<%= ctx %>/order/list">📦 订单</a>
         <a href="<%= ctx %>/favorite/list" class="active">❤️ 收藏</a>
+        <% if (user != null) { %><a href="<%= ctx %>/coupon/list">🎫 优惠券</a><% } %>
     </div>
     <div class="nav-right">
         <% if (user != null) { %>

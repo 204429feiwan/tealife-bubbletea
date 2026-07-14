@@ -279,3 +279,72 @@ INSERT INTO tb_favorite (user_id, drink_id) VALUES
 (2, 9), (2, 10),
 (3, 11), (3, 14);
 
+-- ============================================================
+-- 13. 优惠券模板表
+-- ============================================================
+CREATE TABLE IF NOT EXISTS tb_coupon (
+    id            INT           PRIMARY KEY AUTO_INCREMENT  COMMENT '优惠券ID',
+    name          VARCHAR(100)  NOT NULL                    COMMENT '优惠券名称',
+    type          VARCHAR(20)   NOT NULL                    COMMENT 'FIXED=固定金额 PERCENT=百分比',
+    value         DECIMAL(10,2) NOT NULL                    COMMENT '面值(元)或折扣率(0.85=85折)',
+    min_amount    DECIMAL(10,2) DEFAULT 0                   COMMENT '最低消费门槛',
+    total_qty     INT           NOT NULL                    COMMENT '发行总量',
+    remaining_qty INT           NOT NULL                    COMMENT '剩余可领数量',
+    start_date    DATETIME      NOT NULL                    COMMENT '有效期开始',
+    end_date      DATETIME      NOT NULL                    COMMENT '有效期结束',
+    status        TINYINT       DEFAULT 1                   COMMENT '1=启用 0=停用',
+    create_time   DATETIME      DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='优惠券模板表';
+
+-- ============================================================
+-- 14. 用户优惠券表
+-- ============================================================
+CREATE TABLE IF NOT EXISTS tb_user_coupon (
+    id          INT           PRIMARY KEY AUTO_INCREMENT,
+    user_id     INT           NOT NULL,
+    coupon_id   INT           NOT NULL,
+    status      VARCHAR(20)   NOT NULL DEFAULT 'UNUSED'   COMMENT 'UNUSED/USED/EXPIRED',
+    claim_time  DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    used_time   DATETIME,
+    order_id    INT,
+    FOREIGN KEY (user_id)   REFERENCES tb_user(id)     ON DELETE CASCADE,
+    FOREIGN KEY (coupon_id) REFERENCES tb_coupon(id)  ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户优惠券表';
+
+-- ============================================================
+-- 15. 促销活动表
+-- ============================================================
+CREATE TABLE IF NOT EXISTS tb_promotion (
+    id             INT           PRIMARY KEY AUTO_INCREMENT,
+    name           VARCHAR(100)  NOT NULL                    COMMENT '活动名称',
+    description    VARCHAR(255)                              COMMENT '活动描述',
+    type           VARCHAR(20)   NOT NULL                    COMMENT 'DATE_DISCOUNT=日期打折 SPEND_DISCOUNT=满减',
+    discount_type  VARCHAR(20)   NOT NULL                    COMMENT 'FIXED=固定减扣 PERCENT=百分比',
+    discount_value DECIMAL(10,2) NOT NULL                    COMMENT '折扣值',
+    min_amount     DECIMAL(10,2) DEFAULT 0                   COMMENT '满减门槛',
+    start_date     DATETIME      NOT NULL,
+    end_date       DATETIME      NOT NULL,
+    status         TINYINT       DEFAULT 1,
+    create_time    DATETIME      DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='促销活动表';
+
+-- ============================================================
+-- 优惠券种子数据
+-- ============================================================
+INSERT IGNORE INTO tb_coupon (name, type, value, min_amount, total_qty, remaining_qty, start_date, end_date, status) VALUES
+('新用户专享券',    'FIXED',  5.00,  0.00,  500, 500, '2026-01-01', '2026-12-31', 1),
+('满30减8',        'FIXED',  8.00,  30.00, 200, 200, '2026-07-01', '2026-08-31', 1),
+('夏日85折券',     'PERCENT', 0.85, 0.00,  100, 100, '2026-07-01', '2026-08-31', 1),
+('会员专属满50减15', 'FIXED', 15.00, 50.00, 50,   50,  '2026-07-01', '2026-12-31', 1),
+('开学季9折券',    'PERCENT', 0.90, 20.00, 300, 300, '2026-09-01', '2026-09-30', 1);
+
+-- ============================================================
+-- 促销活动种子数据
+-- ============================================================
+INSERT IGNORE INTO tb_promotion (name, description, type, discount_type, discount_value, min_amount, start_date, end_date, status) VALUES
+('暑期大促',       '暑期全场85折，清凉一夏',             'DATE_DISCOUNT',  'PERCENT', 0.85,  0.00,  '2026-07-01', '2026-08-31', 1),
+('七夕浪漫特惠',   '七夕节当天满50减12',                 'SPEND_DISCOUNT', 'FIXED',   12.00, 50.00, '2026-08-04', '2026-08-04', 1),
+('周年庆满减',     '周年庆满100立减20',                  'SPEND_DISCOUNT', 'FIXED',   20.00, 100.00,'2026-10-01', '2026-10-07', 1),
+('双十一狂欢',     '双十一当天全场8折',                  'DATE_DISCOUNT',  'PERCENT', 0.80,  0.00,  '2026-11-11', '2026-11-11', 1),
+('暖冬满50减10',   '冬日暖心优惠，满50减10',             'SPEND_DISCOUNT', 'FIXED',   10.00, 50.00, '2026-12-01', '2026-12-31', 1);
+

@@ -39,65 +39,6 @@
         el.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    // ===== Banner 轮播 =====
-    function initBanner() {
-        var slides = document.querySelectorAll('.banner-slide');
-        var dotsContainer = document.querySelector('.banner-dots');
-        if (slides.length < 2 || !dotsContainer) return;
-
-        // 预设所有 slide 的 transition
-        slides.forEach(function (s) {
-            s.style.transition = 'opacity .6s ease';
-            s.style.position = 'absolute';
-            s.style.top = '0';
-            s.style.left = '0';
-            s.style.right = '0';
-            s.style.bottom = '0';
-            s.style.display = 'flex';
-            s.style.flexDirection = 'column';
-            s.style.alignItems = 'center';
-            s.style.justifyContent = 'center';
-            s.style.opacity = '0';
-            s.style.pointerEvents = 'none';
-        });
-
-        var current = 0;
-        var timer = null;
-        var DURATION = 4500;
-
-        function show(idx) {
-            slides.forEach(function (s, i) {
-                s.style.opacity = '0';
-                s.style.pointerEvents = 'none';
-            });
-            slides[idx].style.opacity = '1';
-            slides[idx].style.pointerEvents = 'auto';
-            // dots
-            dotsContainer.querySelectorAll('.banner-dot').forEach(function (d, i) {
-                d.classList.toggle('active', i === idx);
-            });
-        }
-
-        // build dots
-        dotsContainer.innerHTML = '';
-        slides.forEach(function (_, i) {
-            var dot = document.createElement('span');
-            dot.className = 'banner-dot' + (i === 0 ? ' active' : '');
-            dot.addEventListener('click', function () {
-                current = i;
-                show(i);
-                resetTimer();
-            });
-            dotsContainer.appendChild(dot);
-        });
-
-        function next() { current = (current + 1) % slides.length; show(current); }
-        function resetTimer() { clearInterval(timer); timer = setInterval(next, DURATION); }
-
-        show(0);
-        resetTimer();
-    }
-
     // ===== 滚动动画 =====
     function initScrollReveal() {
         if ('IntersectionObserver' in window) {
@@ -268,7 +209,6 @@
     // ===== 初始化 =====
     document.addEventListener('DOMContentLoaded', function () {
         initSteppers();
-        initBanner();
         initScrollReveal();
         initCartForms();
         initConfirms();

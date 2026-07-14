@@ -31,6 +31,7 @@
         <a href="<%= ctx %>/admin/drink">饮品管理</a>
         <a href="<%= ctx %>/admin/brand">品牌管理</a>
         <a href="<%= ctx %>/admin/order">订单管理</a>
+        <a href="<%= ctx %>/admin/user">用户管理</a>
     </div>
     <div class="nav-right">
         <span class="user">👤 <%= user != null ? user.getUsername() : "" %></span>

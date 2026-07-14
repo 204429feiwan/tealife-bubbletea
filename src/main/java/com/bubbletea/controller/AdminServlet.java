@@ -33,6 +33,8 @@ public class AdminServlet extends HttpServlet {
             case "/brandEdit": brandEdit(req, resp); break;
             case "/order":  orderList(req, resp); break;
             case "/orderDetail": orderDetail(req, resp); break;
+            case "/user":   userList(req, resp); break;
+            case "/userEdit": userEdit(req, resp); break;
             default: resp.sendRedirect(req.getContextPath() + "/admin/home");
         }
     }
@@ -49,6 +51,7 @@ public class AdminServlet extends HttpServlet {
             case "/brandSave":  brandSave(req, resp);  break;
             case "/brandDelete": brandDelete(req, resp); break;
             case "/orderStatus": orderStatus(req, resp); break;
+            case "/userSave":   userSave(req, resp);   break;
             default: resp.sendRedirect(req.getContextPath() + "/admin/home");
         }
     }
@@ -156,5 +159,28 @@ public class AdminServlet extends HttpServlet {
         String status = req.getParameter("status");
         adminService.updateOrderStatus(id, status);
         resp.sendRedirect(req.getContextPath() + "/admin/order");
+    }
+
+    /* ===== 用户管理 ===== */
+    private void userList(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        req.setAttribute("users", adminService.getAllUsers());
+        req.getRequestDispatcher("/WEB-INF/jsp/admin-user.jsp").forward(req, resp);
+    }
+    private void userEdit(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String idStr = req.getParameter("id");
+        if (idStr != null && !idStr.isEmpty()) {
+            req.setAttribute("editUser", adminService.getUser(Integer.parseInt(idStr)));
+        }
+        req.setAttribute("users", adminService.getAllUsers());
+        req.getRequestDispatcher("/WEB-INF/jsp/admin-user.jsp").forward(req, resp);
+    }
+    private void userSave(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        User u = new User();
+        u.setId(Integer.parseInt(req.getParameter("id")));
+        u.setRole(Integer.parseInt(req.getParameter("role")));
+        u.setMembership(req.getParameter("membership"));
+        u.setPoints(Integer.parseInt(req.getParameter("points")));
+        adminService.updateUser(u);
+        resp.sendRedirect(req.getContextPath() + "/admin/user");
     }
 }

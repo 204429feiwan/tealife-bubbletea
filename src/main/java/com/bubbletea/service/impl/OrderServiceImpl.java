@@ -3,37 +3,96 @@ package com.bubbletea.service.impl;
 import com.bubbletea.dao.*;
 import com.bubbletea.dao.impl.*;
 import com.bubbletea.entity.*;
-import com.bubbletea.service.OrderService;
+import com.bubbletea.service.*;
 import com.bubbletea.util.DBUtil;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class OrderServiceImpl implements OrderService {
 
-    private final CartDao      cartDao      = new CartDaoImpl();
-    private final OrderDao     orderDao     = new OrderDaoImpl();
-    private final OrderItemDao itemDao      = new OrderItemDaoImpl();
+    private final CartDao          cartDao          = new CartDaoImpl();
+    private final OrderDao         orderDao         = new OrderDaoImpl();
+    private final OrderItemDao     itemDao          = new OrderItemDaoImpl();
+    private final UserDao          userDao          = new UserDaoImpl();
+    private final PromotionService promotionService = new PromotionServiceImpl();
+    private final CouponService    couponService    = new CouponServiceImpl();
+    private final UserCouponDao    userCouponDao    = new UserCouponDaoImpl();
 
     @Override
-    public int checkout(int userId) {
+    public int checkout(int userId, int couponId, int usePoints) {
+        // 1. 获取购物车
         List<Cart> cartItems = cartDao.findByUserId(userId);
         if (cartItems.isEmpty()) return -1;
 
-        BigDecimal total = cartItems.stream()
+        // 2. 计算原始总价
+        BigDecimal originalTotal = cartItems.stream()
                 .map(Cart::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        // 3. 获取用户信息
+        User user = userDao.findById(userId);
+        if (user == null) return -3;
+
+        // 4. 会员折扣
+        BigDecimal memberRate = user.getMemberDiscountRate();
+        BigDecimal memberDiscount = originalTotal.multiply(BigDecimal.ONE.subtract(memberRate)).setScale(2, RoundingMode.HALF_UP);
+
+        // 5. 促销折扣（自动选最优）
+        Promotion bestPromo = promotionService.getBestPromotion(originalTotal);
+        BigDecimal promoDiscount = BigDecimal.ZERO;
+        if (bestPromo != null) {
+            promoDiscount = bestPromo.calculateDiscount(originalTotal).setScale(2, RoundingMode.HALF_UP);
+        }
+
+        // 6. 优惠券折扣
+        BigDecimal couponDiscount = BigDecimal.ZERO;
+        if (couponId > 0) {
+            UserCoupon uc = userCouponDao.findById(couponId);
+            if (uc != null && uc.getUserId() == userId && "UNUSED".equals(uc.getStatus())) {
+                Coupon c = uc.getCoupon();
+                if (c != null && !c.isExpired() && originalTotal.compareTo(c.getMinAmount()) >= 0) {
+                    if ("FIXED".equals(c.getType())) {
+                        couponDiscount = c.getValue();
+                    } else {
+                        couponDiscount = originalTotal.multiply(BigDecimal.ONE.subtract(c.getValue())).setScale(2, RoundingMode.HALF_UP);
+                    }
+                }
+            }
+        }
+
+        // 7. 积分抵现（100积分 = 1元）
+        BigDecimal pointsDiscount = BigDecimal.ZERO;
+        if (usePoints > 0 && user.getPoints() != null && usePoints <= user.getPoints()) {
+            pointsDiscount = new BigDecimal(usePoints).divide(new BigDecimal("100"), 2, RoundingMode.DOWN);
+            // 积分抵扣不能超过订单总价
+            if (pointsDiscount.compareTo(originalTotal) > 0) {
+                pointsDiscount = originalTotal;
+                usePoints = originalTotal.multiply(new BigDecimal("100")).intValue();
+            }
+        }
+
+        // 8. 最终应付
+        BigDecimal finalTotal = originalTotal
+                .subtract(memberDiscount)
+                .subtract(promoDiscount)
+                .subtract(couponDiscount)
+                .subtract(pointsDiscount)
+                .max(BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
+
+        // 9. 创建订单
         Orders order = new Orders();
         order.setUserId(userId);
-        order.setTotalPrice(total);
+        order.setTotalPrice(finalTotal);
         order.setStatus("待制作");
         int orderId = orderDao.create(order);
         if (orderId <= 0) return -2;
 
+        // 10. 创建订单明细
         for (Cart c : cartItems) {
             OrderItem item = new OrderItem();
             item.setOrderId(orderId);
@@ -44,16 +103,68 @@ public class OrderServiceImpl implements OrderService {
             itemDao.insert(item);
         }
 
+        // 11. 清空购物车
         cartDao.clear(userId);
 
-        // ===== 积分发放 =====
-        int earnedPoints = total.intValue(); // 1元 = 1积分
-        addPoints(userId, earnedPoints, "消费赠送积分（订单#" + orderId + "）");
+        // 12. 扣减积分
+        if (usePoints > 0) {
+            deductPoints(userId, usePoints, "积分抵现（订单#" + orderId + "）");
+        }
 
-        // 自动升级会员等级
+        // 13. 标记优惠券已使用
+        if (couponId > 0) {
+            userCouponDao.markUsed(couponId, orderId);
+        }
+
+        // 14. 赠送积分（按实付金额）
+        int earnedPoints = finalTotal.intValue();
+        if (earnedPoints > 0) {
+            addPoints(userId, earnedPoints, "消费赠送积分（订单#" + orderId + "）");
+        }
+
+        // 15. 更新会员等级
         updateMembership(userId);
 
         return orderId;
+    }
+
+    @Override
+    public Map<String, Object> calculateDiscount(int userId) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        User user = userDao.findById(userId);
+        List<Cart> cartItems = cartDao.findByUserId(userId);
+        BigDecimal originalTotal = cartItems.stream()
+                .map(Cart::getSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        result.put("originalTotal", originalTotal);
+
+        // 会员折扣
+        if (user != null) {
+            BigDecimal memberRate = user.getMemberDiscountRate();
+            result.put("memberRate", memberRate);
+            result.put("memberDiscount",
+                    originalTotal.multiply(BigDecimal.ONE.subtract(memberRate)).setScale(2, RoundingMode.HALF_UP));
+            result.put("membership", user.getMembership());
+            result.put("userPoints", user.getPoints());
+        }
+
+        // 活跃促销
+        List<Promotion> promotions = promotionService.getActivePromotions();
+        result.put("activePromotions", promotions);
+
+        // 最优促销
+        Promotion bestPromo = promotionService.getBestPromotion(originalTotal);
+        result.put("bestPromotion", bestPromo);
+        if (bestPromo != null) {
+            result.put("promoDiscount", bestPromo.calculateDiscount(originalTotal).setScale(2, RoundingMode.HALF_UP));
+        }
+
+        // 可用优惠券
+        List<UserCoupon> coupons = couponService.getUnusedCoupons(userId);
+        result.put("availableCoupons", coupons);
+
+        return result;
     }
 
     @Override
@@ -75,7 +186,6 @@ public class OrderServiceImpl implements OrderService {
         return itemDao.findByOrderId(orderId);
     }
 
-    /** 拼接备注 */
     private String buildRemark(Cart c) {
         List<String> parts = new ArrayList<>();
         if (c.getSweetness() != null) parts.add(c.getSweetness());
@@ -84,7 +194,6 @@ public class OrderServiceImpl implements OrderService {
         return String.join(" / ", parts);
     }
 
-    /** 发放积分 */
     private void addPoints(int userId, int points, String desc) {
         String updateUser = "UPDATE tb_user SET points = points + ? WHERE id = ?";
         String insertLog  = "INSERT INTO tb_points_log (user_id, points, type, description) VALUES (?,?,?,?)";
@@ -104,7 +213,25 @@ public class OrderServiceImpl implements OrderService {
         } catch (Exception e) { e.printStackTrace(); }
     }
 
-    /** 根据积分自动升级会员等级 */
+    private void deductPoints(int userId, int points, String desc) {
+        String updateUser = "UPDATE tb_user SET points = points - ? WHERE id = ?";
+        String insertLog  = "INSERT INTO tb_points_log (user_id, points, type, description) VALUES (?,?,?,?)";
+        try (Connection conn = DBUtil.getConnection()) {
+            try (PreparedStatement ps = conn.prepareStatement(updateUser)) {
+                ps.setInt(1, points);
+                ps.setInt(2, userId);
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = conn.prepareStatement(insertLog)) {
+                ps.setInt(1, userId);
+                ps.setInt(2, points);
+                ps.setString(3, "redeem");
+                ps.setString(4, desc);
+                ps.executeUpdate();
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
     private void updateMembership(int userId) {
         String sql = "UPDATE tb_user SET membership = " +
                 "CASE WHEN points >= 2000 THEN '钻石会员' " +

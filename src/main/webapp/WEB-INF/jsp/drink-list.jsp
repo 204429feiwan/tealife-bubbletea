@@ -18,16 +18,26 @@
         <a href="${pageContext.request.contextPath}/order/list">📦 订单</a>
         <c:if test="${not empty sessionScope.user}">
             <a href="${pageContext.request.contextPath}/favorite/list">❤️ 收藏</a>
+            <a href="${pageContext.request.contextPath}/coupon/list">🎫 优惠券</a>
         </c:if>
     </div>
     <div class="nav-right">
         <c:choose>
             <c:when test="${not empty sessionScope.user}">
-                <span class="user">👤 ${sessionScope.user.username}</span>
+                <span class="user">
+                    ${sessionScope.user.membership != null ? '['.concat(sessionScope.user.membership).concat(']') : ''} 👤 ${sessionScope.user.username}
+                    <c:if test="${sessionScope.user.points != null && sessionScope.user.points > 0}">
+                        <span style="color:var(--accent);margin-left:4px;">💰${sessionScope.user.points}分</span>
+                    </c:if>
+                </span>
+                <c:if test="${sessionScope.user.role == 1}">
+                    <a href="${pageContext.request.contextPath}/admin/home" class="btn-sm btn-outline">后台</a>
+                </c:if>
                 <a href="${pageContext.request.contextPath}/user/logout" class="btn-sm btn-outline">退出</a>
             </c:when>
             <c:otherwise>
                 <a href="${pageContext.request.contextPath}/user/login" class="btn-sm btn-outline">登录</a>
+                <a href="${pageContext.request.contextPath}/user/register" class="btn-sm btn-primary">注册</a>
             </c:otherwise>
         </c:choose>
         <button id="themeToggle" class="btn-sm btn-outline" style="font-size:16px;" title="切换深色模式">🌙</button>

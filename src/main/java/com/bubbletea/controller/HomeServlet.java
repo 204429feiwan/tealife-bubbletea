@@ -3,16 +3,21 @@ package com.bubbletea.controller;
 import com.bubbletea.entity.Brand;
 import com.bubbletea.entity.Category;
 import com.bubbletea.entity.Drink;
+import com.bubbletea.entity.Promotion;
 import com.bubbletea.entity.User;
 import com.bubbletea.entity.UserPreference;
 import com.bubbletea.service.BrandService;
 import com.bubbletea.service.CategoryService;
+import com.bubbletea.service.CouponService;
 import com.bubbletea.service.DrinkService;
 import com.bubbletea.service.PreferenceService;
+import com.bubbletea.service.PromotionService;
 import com.bubbletea.service.impl.BrandServiceImpl;
 import com.bubbletea.service.impl.CategoryServiceImpl;
+import com.bubbletea.service.impl.CouponServiceImpl;
 import com.bubbletea.service.impl.DrinkServiceImpl;
 import com.bubbletea.service.impl.PreferenceServiceImpl;
+import com.bubbletea.service.impl.PromotionServiceImpl;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -31,10 +36,12 @@ import java.io.IOException;
 @WebServlet("/home")
 public class HomeServlet extends HttpServlet {
 
-    private final BrandService       brandService    = new BrandServiceImpl();
-    private final CategoryService    categoryService = new CategoryServiceImpl();
-    private final DrinkService       drinkService    = new DrinkServiceImpl();
-    private final PreferenceService  prefService     = new PreferenceServiceImpl();
+    private final BrandService       brandService       = new BrandServiceImpl();
+    private final CategoryService    categoryService    = new CategoryServiceImpl();
+    private final DrinkService       drinkService       = new DrinkServiceImpl();
+    private final PreferenceService  prefService        = new PreferenceServiceImpl();
+    private final PromotionService   promotionService   = new PromotionServiceImpl();
+    private final CouponService      couponService      = new CouponServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -47,6 +54,10 @@ public class HomeServlet extends HttpServlet {
         req.setAttribute("brands",     brands);
         req.setAttribute("categories", categories);
         req.setAttribute("hotDrinks",  hotDrinks);
+
+        // 促销活动
+        List<Promotion> activePromotions = promotionService.getActivePromotions();
+        req.setAttribute("activePromotions", activePromotions);
 
         // 热销 TOP 5
         List<Drink> topSales = allDrinks.stream()
@@ -67,6 +78,11 @@ public class HomeServlet extends HttpServlet {
         HttpSession session = req.getSession(false);
         if (session != null && session.getAttribute("user") != null) {
             User user = (User) session.getAttribute("user");
+
+            // 优惠券数量
+            int couponCount = couponService.getUnusedCoupons(user.getId()).size();
+            req.setAttribute("couponCount", couponCount);
+
             List<UserPreference> prefs = prefService.getPreferences(user.getId());
             req.setAttribute("hasPreference", !prefs.isEmpty());
             if (!prefs.isEmpty()) {

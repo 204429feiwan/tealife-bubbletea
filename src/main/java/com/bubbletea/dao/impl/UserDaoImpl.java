@@ -61,6 +61,47 @@ public class UserDaoImpl implements UserDao {
         return -1;
     }
 
+    @Override
+    public User findById(int id) {
+        String sql = "SELECT id, username, password, phone, avatar, create_time, role, points, membership FROM tb_user WHERE id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rowToUser(rs);
+            }
+        } catch (SQLException e) { e.printStackTrace(); }
+        return null;
+    }
+
+    @Override
+    public java.util.List<User> findAll() {
+        java.util.List<User> list = new java.util.ArrayList<>();
+        String sql = "SELECT id, username, password, phone, avatar, create_time, role, points, membership FROM tb_user ORDER BY id";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(rowToUser(rs));
+            }
+        } catch (SQLException e) { e.printStackTrace(); }
+        return list;
+    }
+
+    @Override
+    public int update(User user) {
+        String sql = "UPDATE tb_user SET role=?, membership=?, points=? WHERE id=?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, user.getRole() != null ? user.getRole() : 0);
+            ps.setString(2, user.getMembership());
+            ps.setInt(3, user.getPoints() != null ? user.getPoints() : 0);
+            ps.setInt(4, user.getId());
+            return ps.executeUpdate();
+        } catch (SQLException e) { e.printStackTrace(); }
+        return 0;
+    }
+
     /** ResultSet 映射为 User 对象 */
     private User rowToUser(ResultSet rs) throws SQLException {
         User user = new User();

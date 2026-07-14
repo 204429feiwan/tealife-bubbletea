@@ -54,6 +54,17 @@ public class User implements Serializable {
 
     public boolean isAdmin() { return role != null && role == 1; }
 
+    /** 获取会员折扣率（银95折/金9折/钻85折/普通无折扣） */
+    public java.math.BigDecimal getMemberDiscountRate() {
+        if (membership == null) return java.math.BigDecimal.ONE;
+        switch (membership) {
+            case "钻石会员": return new java.math.BigDecimal("0.85");
+            case "金卡会员": return new java.math.BigDecimal("0.90");
+            case "银卡会员": return new java.math.BigDecimal("0.95");
+            default: return java.math.BigDecimal.ONE;
+        }
+    }
+
     @Override
     public String toString() {
         return "User{id=" + id + ", username='" + username + "'}";

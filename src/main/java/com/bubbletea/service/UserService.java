@@ -18,4 +18,9 @@ public interface UserService {
      * @return 成功返回 User 对象，失败返回 null
      */
     User login(String username, String password);
+
+    /**
+     * 根据ID查询用户（用于刷新session）
+     */
+    User findById(int id);
 }

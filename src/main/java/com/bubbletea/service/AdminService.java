@@ -39,10 +39,9 @@ public class AdminService {
     public int updateOrderStatus(int id, String status) { return orderDao.updateStatus(id, status); }
 
     /* ---- 用户 ---- */
-    public int getUserCountActual() {
-        // 简单处理
-        return 0;
-    }
+    public List<User> getAllUsers()            { return userDao.findAll(); }
+    public User getUser(int id)                { return userDao.findById(id); }
+    public int updateUser(User user)           { return userDao.update(user); }
 
     /** 统计仪表盘数据 */
     public int[] getDashboardStats() {
