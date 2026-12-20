@@ -10,6 +10,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.*;
 
 public class OrderServiceImpl implements OrderService {
@@ -84,27 +86,9 @@ public class OrderServiceImpl implements OrderService {
                 .max(BigDecimal.ZERO)
                 .setScale(2, RoundingMode.HALF_UP);
 
-        // 9. 创建订单
-        Orders order = new Orders();
-        order.setUserId(userId);
-        order.setTotalPrice(finalTotal);
-        order.setStatus("待制作");
-        int orderId = orderDao.create(order);
+        // 9-11. 在同一事务中创建订单、明细并清空购物车，避免半完成订单。
+        int orderId = createOrderAndClearCart(userId, finalTotal, cartItems);
         if (orderId <= 0) return -2;
-
-        // 10. 创建订单明细
-        for (Cart c : cartItems) {
-            OrderItem item = new OrderItem();
-            item.setOrderId(orderId);
-            item.setDrinkId(c.getDrinkId());
-            item.setNumber(c.getNumber());
-            item.setPrice(c.getDrinkPrice());
-            item.setRemark(buildRemark(c));
-            itemDao.insert(item);
-        }
-
-        // 11. 清空购物车
-        cartDao.clear(userId);
 
         // 12. 扣减积分
         if (usePoints > 0) {
@@ -186,6 +170,54 @@ public class OrderServiceImpl implements OrderService {
         return itemDao.findByOrderId(orderId);
     }
 
+    private int createOrderAndClearCart(int userId, BigDecimal total, List<Cart> items) {
+        String orderSql = "INSERT INTO tb_order (user_id, total_price, status) VALUES (?, ?, ?)";
+        String itemSql = "INSERT INTO tb_order_item (order_id, drink_id, number, price, remark) VALUES (?, ?, ?, ?, ?)";
+        String clearSql = "DELETE FROM tb_cart WHERE user_id = ?";
+        try (Connection conn = DBUtil.getConnection()) {
+            boolean autoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                int orderId;
+                try (PreparedStatement ps = conn.prepareStatement(orderSql, Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setInt(1, userId);
+                    ps.setBigDecimal(2, total);
+                    ps.setString(3, "待制作");
+                    ps.executeUpdate();
+                    try (java.sql.ResultSet keys = ps.getGeneratedKeys()) {
+                        if (!keys.next()) throw new SQLException("未生成订单编号");
+                        orderId = keys.getInt(1);
+                    }
+                }
+                try (PreparedStatement ps = conn.prepareStatement(itemSql)) {
+                    for (Cart cart : items) {
+                        ps.setInt(1, orderId);
+                        ps.setInt(2, cart.getDrinkId());
+                        ps.setInt(3, cart.getNumber());
+                        ps.setBigDecimal(4, cart.getDrinkPrice());
+                        ps.setString(5, buildRemark(cart));
+                        ps.addBatch();
+                    }
+                    ps.executeBatch();
+                }
+                try (PreparedStatement ps = conn.prepareStatement(clearSql)) {
+                    ps.setInt(1, userId);
+                    ps.executeUpdate();
+                }
+                conn.commit();
+                return orderId;
+            } catch (SQLException e) {
+                conn.rollback();
+                e.printStackTrace();
+                return -1;
+            } finally {
+                conn.setAutoCommit(autoCommit);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return -1;
+        }
+    }
     private String buildRemark(Cart c) {
         List<String> parts = new ArrayList<>();
         if (c.getSweetness() != null) parts.add(c.getSweetness());

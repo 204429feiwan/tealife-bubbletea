@@ -19,10 +19,10 @@ public class DBUtil {
     /** JNDI 数据源名称 */
     private static final String JNDI_NAME = "java:/comp/env/jdbc/CourseDesignDB";
 
-    /** 直连备选参数 */
-    private static final String JDBC_URL      = "jdbc:mysql://localhost:3306/course_design_001?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai";
-    private static final String JDBC_USERNAME = "root";
-    private static final String JDBC_PASSWORD = "204429";
+    /** 直连备选参数：仅从环境变量读取。 */
+    private static final String JDBC_URL = System.getenv("BUBBLETEA_DB_URL");
+    private static final String JDBC_USERNAME = System.getenv("BUBBLETEA_DB_USER");
+    private static final String JDBC_PASSWORD = System.getenv("BUBBLETEA_DB_PASSWORD");
 
     private static DataSource dataSource;
     private static volatile boolean jndiAvailable = true;
@@ -50,7 +50,15 @@ public class DBUtil {
      */
     public static Connection getConnection() throws SQLException {
         if (jndiAvailable && dataSource != null) {
-            return dataSource.getConnection();
+            try {
+                return dataSource.getConnection();
+            } catch (SQLException e) {
+                jndiAvailable = false;
+                System.err.println("[DBUtil] JNDI 数据源不可连接，回退 JDBC 直连：" + e.getMessage());
+            }
+        }
+        if (JDBC_URL == null || JDBC_URL.trim().isEmpty() || JDBC_USERNAME == null || JDBC_USERNAME.trim().isEmpty() || JDBC_PASSWORD == null) {
+            throw new SQLException("未设置 BUBBLETEA_DB_URL、BUBBLETEA_DB_USER 或 BUBBLETEA_DB_PASSWORD");
         }
         return java.sql.DriverManager.getConnection(JDBC_URL, JDBC_USERNAME, JDBC_PASSWORD);
     }

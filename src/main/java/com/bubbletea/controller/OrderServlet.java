@@ -123,8 +123,15 @@ public class OrderServlet extends HttpServlet {
     /** 订单详情 */
     private void detail(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        int orderId = Integer.parseInt(req.getParameter("orderId"));
+        User user = getUser(req);
+        if (user == null) { resp.sendRedirect(req.getContextPath() + "/user/login"); return; }
+        Integer orderId = positiveId(req.getParameter("orderId"));
+        if (orderId == null) { resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "订单参数无效"); return; }
         Orders order = orderService.getOrderDetail(orderId);
+        if (order == null || order.getUserId() != user.getId()) {
+            resp.sendError(HttpServletResponse.SC_NOT_FOUND, "订单不存在");
+            return;
+        }
         req.setAttribute("order", order);
         req.getRequestDispatcher("/WEB-INF/jsp/order-detail.jsp").forward(req, resp);
     }
@@ -132,5 +139,14 @@ public class OrderServlet extends HttpServlet {
     private User getUser(HttpServletRequest req) {
         HttpSession session = req.getSession(false);
         return session != null ? (User) session.getAttribute("user") : null;
+    }
+
+    private Integer positiveId(String value) {
+        try {
+            int parsed = Integer.parseInt(value);
+            return parsed > 0 ? parsed : null;
+        } catch (NumberFormatException | NullPointerException ignored) {
+            return null;
+        }
     }
 }

@@ -59,14 +59,16 @@ public class DrinkServlet extends HttpServlet {
         req.setAttribute("categories", categoryService.findAll());
 
         if (brandIdStr != null && !brandIdStr.isEmpty()) {
-            int brandId = Integer.parseInt(brandIdStr);
+            Integer brandId = parsePositiveId(brandIdStr, resp);
+            if (brandId == null) return;
             drinks = drinkService.findByBrand(brandId);
             Brand brand = brandService.findById(brandId);
             req.setAttribute("title",     brand != null ? brand.getName() : "品牌");
             req.setAttribute("filterType", "brand");
             req.setAttribute("filterId",   brandId);
         } else if (categoryIdStr != null && !categoryIdStr.isEmpty()) {
-            int categoryId = Integer.parseInt(categoryIdStr);
+            Integer categoryId = parsePositiveId(categoryIdStr, resp);
+            if (categoryId == null) return;
             drinks = drinkService.findByCategory(categoryId);
             Category cat = categoryService.findById(categoryId);
             req.setAttribute("title",     cat != null ? cat.getName() : "分类");
@@ -90,7 +92,8 @@ public class DrinkServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/drink/list");
             return;
         }
-        int drinkId = Integer.parseInt(idStr);
+        Integer drinkId = parsePositiveId(idStr, resp);
+        if (drinkId == null) return;
         Drink drink = drinkService.findById(drinkId);
         if (drink == null) {
             resp.sendRedirect(req.getContextPath() + "/drink/list");
@@ -160,6 +163,17 @@ public class DrinkServlet extends HttpServlet {
         }
         req.setAttribute("compareList", compareList);
         req.getRequestDispatcher("/WEB-INF/jsp/compare.jsp").forward(req, resp);
+    }
+
+    private Integer parsePositiveId(String value, HttpServletResponse resp) throws IOException {
+        try {
+            int id = Integer.parseInt(value);
+            if (id > 0) return id;
+        } catch (NumberFormatException ignored) {
+            // Respond below with a controlled client error.
+        }
+        resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "参数 id 必须为正整数");
+        return null;
     }
 
     private String escapeJson(String s) {

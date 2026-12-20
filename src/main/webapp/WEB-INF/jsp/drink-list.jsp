@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html>
@@ -82,11 +82,7 @@
     </div>
 
     <div class="section-title" style="margin-top:0;">
-        <c:choose>
-            <c:when test="${'brand' eq filterType}">🏷️</c:when>
-            <c:when test="${'category' eq filterType}">📂</c:when>
-            <c:otherwise>📋</c:otherwise>
-        </c:choose>
+        <span class="section-marker" aria-hidden="true"></span>
         ${not empty title ? title : '发现茶饮'}
         <span style="font-size:14px;color:var(--text-muted);font-weight:400;">（共 ${not empty drinks ? drinks.size() : 0} 款）</span>
     </div>
@@ -107,7 +103,7 @@
                         <div class="card-img">
                             <img src="${pageContext.request.contextPath}/images/${not empty d.image ? d.image : 'default/drink.svg'}"
                                  alt="${d.name}"
-                                 onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+                                 onerror="this.onerror=null;this.src='${pageContext.request.contextPath}/images/default/drink.svg';">
                             <span class="img-fallback" style="display:none;">🧋</span>
                         </div>
                         <div class="card-body">

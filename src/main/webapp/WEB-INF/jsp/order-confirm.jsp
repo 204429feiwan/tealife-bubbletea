@@ -150,6 +150,7 @@
 
         <form action="<%= ctx %>/order/create" method="post" style="margin-top:20px;">
             <input type="hidden" name="couponId" id="couponIdInput" value="0">
+            <input type="hidden" name="usePoints" id="usePointsInput" value="0">
             <button type="submit" class="btn btn-accent btn-lg" style="width:100%;">✅ 确认下单</button>
         </form>
     </div>
@@ -190,6 +191,9 @@ function recalc() {
     if (ptsInput && ptsInput.value > 0) {
         pointsDiscount = Math.round(parseInt(ptsInput.value) / 100 * 100) / 100;
     }
+
+    var usePointsInput = document.getElementById("usePointsInput");
+    if (usePointsInput) usePointsInput.value = ptsInput ? ptsInput.value : "0";
 
     finalTotal = origTotal - memberVal - promoVal - couponDiscount - pointsDiscount;
     if (finalTotal < 0) finalTotal = 0;

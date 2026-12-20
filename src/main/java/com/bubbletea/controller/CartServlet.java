@@ -3,7 +3,9 @@ package com.bubbletea.controller;
 import com.bubbletea.entity.Cart;
 import com.bubbletea.entity.User;
 import com.bubbletea.service.CartService;
+import com.bubbletea.service.DrinkService;
 import com.bubbletea.service.impl.CartServiceImpl;
+import com.bubbletea.service.impl.DrinkServiceImpl;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -26,6 +28,7 @@ import java.util.List;
 public class CartServlet extends HttpServlet {
 
     private final CartService cartService = new CartServiceImpl();
+    private final DrinkService drinkService = new DrinkServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -76,8 +79,12 @@ public class CartServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/user/login");
             return;
         }
-        int    drinkId     = Integer.parseInt(req.getParameter("drinkId"));
-        int    number      = Integer.parseInt(req.getParameter("number"));
+        Integer drinkId = positiveId(req.getParameter("drinkId"));
+        Integer number = positiveId(req.getParameter("number"));
+        if (drinkId == null || number == null || number > 99 || drinkService.findById(drinkId) == null) {
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "饮品或数量参数无效");
+            return;
+        }
         String sweetness   = req.getParameter("sweetness");
         String temperature = req.getParameter("temperature");
         String remark      = req.getParameter("remark");
@@ -97,8 +104,14 @@ public class CartServlet extends HttpServlet {
     /** 更新数量 */
     private void update(HttpServletRequest req, HttpServletResponse resp)
             throws IOException {
-        int cartId = Integer.parseInt(req.getParameter("cartId"));
-        int number = Integer.parseInt(req.getParameter("number"));
+        User user = getUser(req);
+        Integer cartId = positiveId(req.getParameter("cartId"));
+        Integer number = positiveId(req.getParameter("number"));
+        if (user == null) { resp.sendRedirect(req.getContextPath() + "/user/login"); return; }
+        if (cartId == null || number == null || number > 99 || !ownsCartItem(user.getId(), cartId)) {
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "购物车参数无效");
+            return;
+        }
         cartService.updateNumber(cartId, number);
         resp.sendRedirect(req.getContextPath() + "/cart/list");
     }
@@ -106,7 +119,13 @@ public class CartServlet extends HttpServlet {
     /** 删除单品 */
     private void delete(HttpServletRequest req, HttpServletResponse resp)
             throws IOException {
-        int cartId = Integer.parseInt(req.getParameter("cartId"));
+        User user = getUser(req);
+        Integer cartId = positiveId(req.getParameter("cartId"));
+        if (user == null) { resp.sendRedirect(req.getContextPath() + "/user/login"); return; }
+        if (cartId == null || !ownsCartItem(user.getId(), cartId)) {
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "购物车参数无效");
+            return;
+        }
         cartService.deleteItem(cartId);
         resp.sendRedirect(req.getContextPath() + "/cart/list");
     }
@@ -117,5 +136,18 @@ public class CartServlet extends HttpServlet {
             return (User) session.getAttribute("user");
         }
         return null;
+    }
+
+    private Integer positiveId(String value) {
+        try {
+            int parsed = Integer.parseInt(value);
+            return parsed > 0 ? parsed : null;
+        } catch (NumberFormatException | NullPointerException ignored) {
+            return null;
+        }
+    }
+
+    private boolean ownsCartItem(int userId, int cartId) {
+        return cartService.getCartItems(userId).stream().anyMatch(item -> item.getId() == cartId);
     }
 }
